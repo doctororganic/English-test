@@ -1,6 +1,7 @@
 import React, { useState, Suspense } from 'react';
 import { Question, QuestionType } from '../types';
 import { Volume2, Languages, Info, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { useSpeechSynthesisCleanup } from '../utils/hooks';
 
 // Lazy load the modal component
 const TranslationModal = React.lazy(() => import('./TranslationModal'));
@@ -22,10 +23,28 @@ const QuestionCard: React.FC<QuestionCardProps> = ({
 }) => {
   const [showTranslate, setShowTranslate] = useState(false);
 
+  // Cleanup speech synthesis on unmount
+  useSpeechSynthesisCleanup();
+
   const handleSpeak = (e: React.MouseEvent) => {
     e.stopPropagation();
+    
+    // Cancel any ongoing speech before starting new one
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+    
     const utterance = new SpeechSynthesisUtterance(question.text);
     utterance.lang = 'en-US';
+    utterance.rate = 0.9; // Slightly slower for clarity
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    
+    // Error handling
+    utterance.onerror = (error) => {
+      console.error('Speech synthesis error:', error);
+    };
+    
     window.speechSynthesis.speak(utterance);
   };
 

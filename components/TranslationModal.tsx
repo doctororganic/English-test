@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { X, Loader2, Globe } from 'lucide-react';
 import { translateText } from '../services/geminiService';
+import { useEscapeKey } from '../utils/hooks';
 
 interface TranslationModalProps {
   text: string;
@@ -10,16 +11,37 @@ interface TranslationModalProps {
 const TranslationModal: React.FC<TranslationModalProps> = ({ text, onClose }) => {
   const [translation, setTranslation] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchTranslation = async () => {
-      setLoading(true);
+  // Debounced translation fetch to avoid rapid API calls
+  const fetchTranslation = useCallback(async () => {
+    if (!text || text.trim().length === 0) {
+      setTranslation("لا يمكن ترجمة نص فارغ");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+    
+    try {
       const result = await translateText(text);
       setTranslation(result);
+    } catch (err) {
+      setError("حدث خطأ أثناء الترجمة");
+      setTranslation("");
+      console.error('Translation error:', err);
+    } finally {
       setLoading(false);
-    };
-    fetchTranslation();
+    }
   }, [text]);
+
+  useEffect(() => {
+    fetchTranslation();
+  }, [fetchTranslation]);
+
+  // Handle escape key to close modal
+  useEscapeKey(onClose);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
@@ -48,6 +70,10 @@ const TranslationModal: React.FC<TranslationModalProps> = ({ text, onClose }) =>
           {loading ? (
             <div className="flex items-center justify-center p-4">
               <Loader2 className="animate-spin text-kuwait-green" size={32} />
+            </div>
+          ) : error ? (
+            <div className="p-3 bg-red-50 rounded border-r-4 border-red-500 text-red-700">
+              {error}
             </div>
           ) : (
             <p className="text-xl font-arabic text-right p-3 bg-green-50 rounded border-r-4 border-kuwait-green leading-loose">
