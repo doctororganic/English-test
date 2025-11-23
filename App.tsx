@@ -4,6 +4,9 @@ import { GradeLevel, Exam, UserAnswers, QuestionType } from './types';
 import { EXAMS } from './data';
 import { BookOpen, CheckCircle, Award, RotateCcw, ArrowDownCircle, Loader2 } from 'lucide-react';
 import QuestionCard from './components/QuestionCard';
+import { validateSubscriptionStatus, setSubscriptionStatus, isValidExamId, isValidQuestionId, sanitizeText } from './utils/security';
+import { TIMEOUTS } from './utils/constants';
+import { safeScrollIntoView } from './utils/performance';
 
 // Lazy load heavy/non-critical components for performance
 const ExpertBookingCard = React.lazy(() => import('./components/ExpertBookingCard'));
@@ -48,14 +51,13 @@ const App: React.FC = () => {
 
   // Check localStorage for subscription status on mount
   useEffect(() => {
-    const storedSub = localStorage.getItem('kuwait_exams_subscribed');
-    if (storedSub === 'true') {
+    if (validateSubscriptionStatus()) {
       setIsSubscribed(true);
     }
   }, []);
 
   const handleUnlock = () => {
-    localStorage.setItem('kuwait_exams_subscribed', 'true');
+    setSubscriptionStatus(true);
     setIsSubscribed(true);
     setShowLockModal(false);
   };
@@ -74,9 +76,18 @@ const App: React.FC = () => {
   };
 
   const handleExamSelect = useCallback((id: string) => {
+    // Validate exam ID to prevent injection attacks
+    if (!isValidExamId(id)) {
+      console.error('Invalid exam ID format');
+      return;
+    }
+
     // Determine if the exam is locked
     const exam = EXAMS.find(e => e.id === id);
-    if (!exam) return;
+    if (!exam) {
+      console.error('Exam not found');
+      return;
+    }
 
     // Safest is checking if it ends in 'mock-1' which is our convention for the free one
     const isFree = id.endsWith('mock-1');
@@ -94,24 +105,28 @@ const App: React.FC = () => {
 
   // Optimized with useCallback to maintain reference equality across renders
   const handleAnswer = useCallback((questionId: string, value: string) => {
-    setAnswers(prev => ({ ...prev, [questionId]: value }));
+    // Validate inputs to prevent injection attacks
+    if (!isValidQuestionId(questionId)) {
+      console.error('Invalid question ID format');
+      return;
+    }
+    const sanitizedValue = sanitizeText(value);
+    setAnswers(prev => ({ ...prev, [questionId]: sanitizedValue }));
   }, []);
 
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
     setIsSubmitted(true);
     
     // Scroll to top smoothly to show the result banner
     setTimeout(() => {
-      examTopRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
-  };
+      safeScrollIntoView(examTopRef.current, { behavior: 'smooth', block: 'start' });
+    }, TIMEOUTS.SCROLL_DELAY);
+  }, []);
 
-  const handleScrollToQuestions = () => {
+  const handleScrollToQuestions = useCallback(() => {
     const firstQuestion = document.getElementById('section-0');
-    if (firstQuestion) {
-      firstQuestion.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+    safeScrollIntoView(firstQuestion, { behavior: 'smooth', block: 'start' });
+  }, []);
 
   // Optimized Score Calculation with useMemo
   const score = useMemo(() => {
@@ -136,11 +151,11 @@ const App: React.FC = () => {
     return { correct, total, percentage: total > 0 ? Math.round((correct / total) * 100) : 0 };
   }, [isSubmitted, currentExam, answers]);
 
-  const resetExam = () => {
+  const resetExam = useCallback(() => {
     setAnswers({});
     setIsSubmitted(false);
-    window.scrollTo(0, 0);
-  };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50 pb-32 font-sans" ref={examTopRef}>

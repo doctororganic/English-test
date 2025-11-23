@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { X, Crown, Check, ExternalLink, Gift } from 'lucide-react';
+import { ROUTES } from '../utils/constants';
 
 interface LockedExamModalProps {
   onClose: () => void;
@@ -9,10 +10,14 @@ interface LockedExamModalProps {
 
 const LockedExamModal: React.FC<LockedExamModalProps> = ({ onClose, onUnlock }) => {
   const handleSubscribeClick = () => {
-    // Open the form
-    window.open("https://docs.google.com/forms/d/e/1FAIpQLScdZUjA4nsWqdFKXLDLi15EF7oLeTtpqbxQl7FDqAQZ81agSQ/viewform?usp=header", "_blank");
+    // Open the form in a new window with security attributes
+    const formWindow = window.open(ROUTES.SUBSCRIPTION_FORM, "_blank", "noopener,noreferrer");
+    
     // Unlock the content (assuming user fulfills the action)
-    onUnlock();
+    // Note: In production, you should verify subscription server-side
+    if (formWindow) {
+      onUnlock();
+    }
   };
 
   return (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Star, CheckCircle, GraduationCap, CalendarCheck, Trophy, Users } from 'lucide-react';
+import { ROUTES } from '../utils/constants';
 
 const REVIEWS = [
   { name: "Student", text: "يعطيه العافية الأستاذ أحمد، الشرح كان وايد مبسط وفهمت القواعد عدل." },
@@ -71,7 +72,7 @@ const ExpertBookingCard: React.FC = () => {
       </div>
 
       <a 
-        href="https://docs.google.com/forms/d/e/1FAIpQLScdZUjA4nsWqdFKXLDLi15EF7oLeTtpqbxQl7FDqAQZ81agSQ/viewform?usp=header" 
+        href={ROUTES.EXPERT_BOOKING_FORM}
         target="_blank" 
         rel="noopener noreferrer"
         className="w-full mt-auto block text-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 group-hover:ring-2 ring-indigo-200 ring-offset-1"
